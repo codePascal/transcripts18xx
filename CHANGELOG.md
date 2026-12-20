@@ -28,6 +28,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a `typing.Type` object, `States.as_dict` copies the state attributes
   instead of round-tripping them through `repr()`, and the remaining pylint
   messages are resolved or explicitly justified (#18).
+- README and installation docs: install URLs in the standard form
+  (`git+https://github.com/...`), which also works with pip, a pip install
+  command, the supported Python and pandas versions, the transcript filename
+  convention and the missing `Path` import in the examples (#19).
 
 - CI runs on pushes and pull requests, tests Python 3.11 to 3.13 with the
   locked pandas and pandas 3, reports coverage, runs pylint and checks that

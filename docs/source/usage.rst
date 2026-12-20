@@ -40,7 +40,10 @@ These raw transcripts must follow a consistent naming convention::
     <game_type>_<game_id>.txt
 
 * ``game_type``: Abbreviation of the 18xx variant (e.g., ``1830``, ``1889``)
-* ``game_id``: The 6-digit game ID
+* ``game_id``: The numeric game ID from 18xx.games, e.g. ``201210``
+
+An additional suffix is allowed, e.g. ``1830_201210_copy.txt``. Other filenames
+raise a ``ValueError`` that describes the expected format.
 
 Game state verification
 ^^^^^^^^^^^^^^^^^^^^^^^
