@@ -1,8 +1,11 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 import io
+import tempfile
 import unittest.mock
 import pandas as pd
+
+from pathlib import Path
 
 from transcripts18xx import transcript
 
@@ -122,6 +125,38 @@ class TestTranscriptParserG1889(unittest.TestCase):
 
     # def test_full_verification(self):
     #     self.assertTrue(transcript.full_verification(context.transcript_1889()))
+
+
+class TestTranscriptParserMissingFile(unittest.TestCase):
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_missing_transcript_raises(self):
+        missing = self.dir.joinpath('1830_999.txt')
+        tp = transcript.TranscriptParser(missing, transcript.games.Game1830())
+        with self.assertRaises(FileNotFoundError):
+            tp.parse()
+
+    def test_missing_transcript_writes_no_output(self):
+        missing = self.dir.joinpath('1830_999.txt')
+        tp = transcript.TranscriptParser(missing, transcript.games.Game1830())
+        with self.assertRaises(FileNotFoundError):
+            tp.parse()
+        self.assertEqual([], list(self.dir.iterdir()))
+
+    def test_directory_raises(self):
+        directory = self.dir.joinpath('1830_999')
+        directory.mkdir()
+        tp = transcript.TranscriptParser(
+            directory, transcript.games.Game1830()
+        )
+        with self.assertRaises(FileNotFoundError):
+            tp.parse()
 
 
 class TestTranscriptContext(unittest.TestCase):

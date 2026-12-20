@@ -132,9 +132,10 @@ class TranscriptParser:
             The metadata of the parse result.
 
         Raises:
-            FileNotFoundError: If transcript does not exist.
+            FileNotFoundError: If transcript does not exist or is not a file.
+                Raised before any output is written.
         """
-        if not self._transcript:
+        if not self._transcript.is_file():
             raise FileNotFoundError(
                 f'Transcript does not exist: {self._transcript}'
             )

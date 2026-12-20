@@ -25,6 +25,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   columns when a player name was part of another player name, a company name
   or an anonymized name (e.g. `Al` and `Alice`, or a player named `B`).
   Names are now only replaced on exact matches, in a single pass (#6).
+- `TranscriptParser.parse` now raises `FileNotFoundError` for a missing
+  transcript before writing any output. Previously the check never triggered,
+  a metadata file was written and `parse_result` was set to `2` (#7).
 
 ## [4.0.2] - 2025-11-10
 
