@@ -121,28 +121,58 @@ class StepMapper:
 
     Class to match a step name to its engine.
 
+    Several engine steps can share a step type, e.g. all pass variants are
+    subclasses of `Pass`. They differ in the pattern they match, but share the
+    state update of their common base class. The engine for a step type is
+    therefore the base class of all engine steps of that type. This is
+    resolved once and independent of the order in which the classes are
+    declared or imported.
+
     Attributes:
-        _steps: Engine steps.
+        _steps: Engine steps and their step types.
+        _engines: The engine for each step type.
+
+    Raises:
+        TypeError: If the engine steps of a step type do not have a unique
+            common base class among them, or if a subclass overrides the state
+            update of the base class, which would be ignored.
     """
 
     def __init__(self):
-        self._steps = EngineSteps().patterns()
+        self._steps = [(cls, cls().type) for cls in EngineSteps().patterns()]
+        self._engines = {}
+        for step_type in step.StepType:
+            result = self._search(step_type)
+            if result:
+                self._engines[step_type] = self._select(result)
 
     def _search(self, step_type: step.StepType) -> list:
-        # Invokes the step type name of the subclasses if StepType is available.
+        # Retrieves the engine steps with the given step type.
         return [
-            cls for cls in self._steps if
-            isinstance(cls().type, step.StepType) and
-            cls().type.name == step_type.name
+            cls for cls, cls_type in self._steps if
+            isinstance(cls_type, step.StepType) and
+            cls_type.name == step_type.name
         ]
 
     @staticmethod
     def _select(result: list) -> Type[step.EngineStep]:
-        # Selects the parent of the engine steps.
-        if len(result) == 1:
-            return result[0]
-        # Return the parent class which is in the first position.
-        return result[0]
+        # Selects the common base class of the engine steps.
+        roots = [
+            cls for cls in result if all(issubclass(o, cls) for o in result)
+        ]
+        if len(roots) != 1:
+            raise TypeError(
+                'Engine steps have no unique common base class: '
+                f'{[cls.__name__ for cls in result]}'
+            )
+        root = roots[0]
+        for cls in result:
+            if cls is not root and '_update' in vars(cls):
+                raise TypeError(
+                    f'Engine step `{cls.__name__}` overrides the state update '
+                    f'of `{root.__name__}`, which would be ignored'
+                )
+        return root
 
     def run(self, step_type: step.StepType) -> Type[step.EngineStep]:
         """Maps an engine to its step name.
@@ -153,11 +183,10 @@ class StepMapper:
         Returns:
             The engine for the step.
         """
-        result = self._search(step_type)
-        if not result:
-            raise AttributeError(f'Could not match step: {step_type}')
-        engine = self._select(result)
-        return engine
+        try:
+            return self._engines[step.StepType[step_type.name]]
+        except KeyError as e:
+            raise AttributeError(f'Could not match step: {step_type}') from e
 
     @staticmethod
     def map_type(step_name: str) -> step.StepType:

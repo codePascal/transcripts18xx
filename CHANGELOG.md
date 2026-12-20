@@ -50,6 +50,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Post-processing used index labels as positions, so it relied on a default
   index, and a contribution in the last step raised an `IndexError`. It now
   uses positions and raises a descriptive `ValueError` (#12).
+- The engine for a step type shared by several engine steps depended on the
+  order of `__subclasses__()`. It is now the common base class of these
+  steps, resolved once per `StepMapper`, and inconsistent definitions raise a
+  `TypeError` (#14).
 
 ## [4.0.2] - 2025-11-10
 
