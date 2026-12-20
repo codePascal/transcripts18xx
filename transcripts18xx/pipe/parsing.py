@@ -219,7 +219,7 @@ class TranscriptPostProcessor:
 
     def _remove_transcript_lines(self):
         # Removes the lines from the transcript.
-        self._df.drop('line', axis=1, inplace=True)
+        self._df = self._df.drop(columns='line')
 
     def _map_entity(self):
         # Maps the entity to the player or the company column.
@@ -234,7 +234,7 @@ class TranscriptPostProcessor:
             return row
 
         self._df = self._df.apply(lambda x: _entity(x.copy()), axis=1)
-        self._df.drop('entity', axis=1, inplace=True)
+        self._df = self._df.drop(columns='entity')
 
     def _clean_locations(self):
         # Removes the location name from the location identifier.
