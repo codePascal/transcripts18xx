@@ -14,6 +14,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Moved the command line interface from `main.py` into the package
   (`transcripts18xx.cli`). `main.py` remains as a thin wrapper.
+- Supports pandas 3: the dependency constraint is widened to
+  `pandas >=2.2.3,<4`. The parsed output is identical with pandas 2 and 3.
+  Note that with pandas 3, missing values in text columns of the in-memory
+  DataFrame are `NaN` instead of `None` (#10).
 
 ### Removed
 
@@ -36,6 +40,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `1830_201210_copy.txt`, are now accepted. Other invalid filenames raise a
   `ValueError` that describes the expected format `<game>_<id>[_<suffix>]`
   instead of an unpacking error (#9).
+- Player names were not anonymized in text columns with pandas 3, because
+  these use the `str` dtype instead of `object` (#10).
 
 ## [4.0.2] - 2025-11-10
 

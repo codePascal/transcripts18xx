@@ -47,12 +47,21 @@ class TestReplace(unittest.TestCase):
         df = pd.DataFrame({'player': ['Al', 'Alice', 'Alan', None],
                            'amount': [1.0, 2.0, 3.0, 4.0]})
         result = transcript._replace(df, self.mapping)
-        self.assertEqual(
-            ['player1', 'player2', 'Alan', None], result.player.tolist()
-        )
+        self.assertEqual(['player1', 'player2', 'Alan'],
+                         result.player.tolist()[:3])
+        self.assertTrue(pd.isna(result.player.iloc[3]))
         self.assertEqual([1.0, 2.0, 3.0, 4.0], result.amount.tolist())
         # Input is not modified.
         self.assertEqual('Al', df.player[0])
+
+
+    def test_dataframe_string_dtype(self):
+        # pandas 3 stores text in `str` columns instead of `object`.
+        df = pd.DataFrame({'player': pd.Series(['Al', 'Alice', None],
+                                               dtype='string')})
+        result = transcript._replace(df, self.mapping)
+        self.assertEqual(['player1', 'player2'], result.player.tolist()[:2])
+        self.assertTrue(pd.isna(result.player.iloc[2]))
 
 
 class TestRenamePlayerColumn(unittest.TestCase):
