@@ -11,7 +11,8 @@ from typing import Type
 import pandas as pd
 
 from .steps import step
-from .steps import actions, events  # noqa, to find subclasses of EngineStep
+# Imported to register the subclasses of EngineStep, see EngineSteps.
+from .steps import actions, events  # noqa pylint: disable=unused-import
 from .states import player, company
 from ..games import Game18xx
 

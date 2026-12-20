@@ -186,7 +186,7 @@ class TranscriptParser:
 
 
 @dataclass(frozen=True)
-class TranscriptContext:
+class TranscriptContext:  # pylint: disable=too-many-instance-attributes
     """TranscriptsContext
 
     Class implements a context to access relevant data from a parsed transcript.

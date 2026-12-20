@@ -59,6 +59,12 @@ class TestPlayerState(unittest.TestCase):
         self.player.update(dict(company1=50, company2=40))
         self.assertEqual(340, self.player.value)
 
+    def test_update_without_share_prices(self):
+        self.player.shares['company1'] = 2
+        self.player.privates['private1'] = 100
+        self.player.update()
+        self.assertEqual(self.player.cash + 100, self.player.value)
+
     def test_receives_dividend(self):
         self.player.shares['company1'] = 2
         self.player.receives_dividend('company1', 10)

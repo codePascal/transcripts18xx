@@ -6,6 +6,7 @@ Module implements an abstract base class to process and maintain states of the
 game.
 """
 import ast
+import copy
 import json
 
 import pandas as pd
@@ -80,8 +81,11 @@ class State:
         """
         return pd.Series(self.flat())
 
-    def update(self, *args, **kwargs) -> None:
-        """Update the current state.
+    def update(self, **_kwargs) -> None:
+        """Update the current state. Does nothing by default.
+
+        Args:
+            **_kwargs: The arguments of the update, see `States.update`.
         """
         return
 
@@ -182,4 +186,4 @@ class States:
 
     def as_dict(self) -> dict:
         """Represents the states as dict, with names as keys."""
-        return {st.name: ast.literal_eval(repr(st)) for st in self.states}
+        return {st.name: copy.deepcopy(vars(st)) for st in self.states}

@@ -90,6 +90,11 @@ class TestEngineStep(unittest.TestCase):
 
         self.cls = StepEmulator()
 
+    def test_defaults(self):
+        # Type and parent are set by the concrete steps, None before.
+        self.assertIsNone(self.cls.type)
+        self.assertIsNone(self.cls.parent)
+
     def test__invoke_search(self):
         match = self.cls._invoke_search('Carl runs 10 tests using pytest')
         self.assertIsInstance(match, re.Match)

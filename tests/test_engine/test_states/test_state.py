@@ -104,6 +104,21 @@ class TestStates(unittest.TestCase):
         self.states.invoke_all(state.State.collects, dict(amount=20))
         self.assertEqual([20, 20, 20], [st.cash for st in self.states.states])
 
+    def test_as_dict_is_a_copy(self):
+        self.states.get('state1').privates['private1'] = 20
+        result = self.states.as_dict()
+        result['state1']['privates']['private1'] = 99
+        result['state1']['cash'] = 99
+        self.assertEqual({'private1': 20}, self.states.get('state1').privates)
+        self.assertEqual(0, self.states.get('state1').cash)
+
+    def test_as_dict_non_literal_values(self):
+        # repr() and literal_eval() could not round-trip such values.
+        self.states.get('state1').cash = float('nan')
+        result = self.states.as_dict()
+        self.assertNotEqual(result['state1']['cash'],
+                            result['state1']['cash'])
+
     def test_as_dict(self):
         result = self.states.as_dict()
         self.assertIsInstance(result, dict)

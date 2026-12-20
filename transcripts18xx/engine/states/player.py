@@ -82,15 +82,18 @@ class PlayerState(State):
         """
         return pd.Series(self.flat())
 
-    def update(self, share_prices: dict) -> None:
+    def update(self, share_prices: dict | None = None, **_kwargs) -> None:
         """Update the player value.
 
         The player values consists of the cash, the number of shares a player
         holds with their share price and the values of the privates.
 
         Args:
-            share_prices: The share price of each company.
+            share_prices: The share price of each company. None if no
+                share prices are available, i.e., shares have no value.
+            **_kwargs: Further arguments of the update, not used.
         """
+        share_prices = share_prices or {}
         self.value = self.cash
         self.value += sum(self.shares[c] * v for c, v in share_prices.items())
         self.value += sum(self.privates.values())
@@ -131,13 +134,18 @@ class PlayerState(State):
         if not self.is_bankrupt:
             self.cash += amount
 
-    def sells_private(self, private: str, amount: int, value: int):
+    def sells_private(self, private: str, amount: int,
+                      value: int):  # pylint: disable=unused-argument
         """Player sells a private to a company or another player.
+
+        Takes the same arguments as `State.buys_private`, so that the buyer
+        and the seller can be invoked with the same arguments.
 
         Args:
             private: The private which is sold.
             amount: The amount for which it is sold.
-            value: The value of the private.
+            value: The value of the private. Not used, since the private
+                leaves the player.
         """
         self.privates.pop(private)
         self.cash += amount
