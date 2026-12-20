@@ -27,13 +27,17 @@ class GameTranscriptProcessor:
 
     Class to process and parse game transcripts. The class invokes a line parser
     that checks the lines against all step engines and finds the hopefully
-    unique match. Lines that were not matched are printed to the console. The
-    parsed lines are combined in a pandas Dataframe.
+    unique match. Lines that were not matched are logged and collected. Lines
+    that matched multiple steps are logged and collected as well, unless
+    `strict` is set, in which case parsing is aborted. The parsed lines are
+    combined in a pandas Dataframe.
 
     Attributes:
         _engine: The line parser engine.
         _unprocessed_lines: The lines that could not be matched.
         _skipped_lines: The lines that were skipped by rules.
+        _ambiguous_lines: The lines that matched multiple steps.
+        _strict: Whether to abort on lines that matched multiple steps.
         _default_currency: The currency on which the parsing is set up with.
             If the currency differs, the currency sign will be replaced in the
             transcript lines.
@@ -41,12 +45,16 @@ class GameTranscriptProcessor:
 
     Args:
         game: The 18xx game variant to parse.
+        strict: If True, raise `engine.AmbiguousMatchError` if a line matches
+            multiple steps. Otherwise, the line is logged and collected.
     """
 
-    def __init__(self, game: Game18xx):
+    def __init__(self, game: Game18xx, strict: bool = False):
         self._engine = engine.LineParser()
         self._unprocessed_lines = []
         self._skipped_lines = []
+        self._ambiguous_lines = []
+        self._strict = strict
 
         self._default_currency = '$'
         self._game_currency = game.currency
@@ -54,7 +62,15 @@ class GameTranscriptProcessor:
     def _process_line(self, idx: int, line: str, data: list) -> None:
         # Process the line with the engine.
         line = self._preprocess_line(line)
-        parsed_data = self._engine.run(line)
+        try:
+            parsed_data = self._engine.run(line)
+        except engine.AmbiguousMatchError as e:
+            if self._strict:
+                raise
+            types = [m.get('type') for m in e.matches]
+            logger.warning('Ambiguous match %s: %s', types, line.strip())
+            self._ambiguous_lines.append(line.strip())
+            return
         if parsed_data:
             if self._process_match(idx, line, parsed_data):
                 data.append(parsed_data)
@@ -113,6 +129,7 @@ class GameTranscriptProcessor:
         """
         data = []
         self._unprocessed_lines = []
+        self._ambiguous_lines = []
         for i, line in enumerate(self._read_transcript(transcript)):
             self._process_line(i, line, data)
         return pd.DataFrame(data)
@@ -124,6 +141,14 @@ class GameTranscriptProcessor:
             The lines that could not be matched as list.
         """
         return self._unprocessed_lines
+
+    def ambiguous_lines(self) -> list[str]:
+        """Makes the lines that matched multiple steps available.
+
+        Returns:
+            The lines that matched multiple steps and were not processed.
+        """
+        return self._ambiguous_lines
 
     def skipped_lines(self) -> list[str]:
         """Makes the skipped lines available.

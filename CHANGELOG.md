@@ -10,6 +10,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `ambiguous_lines` field in the metadata. Lines that match multiple steps
+  are logged as a warning and collected there instead of aborting the parse.
+  `GameTranscriptProcessor(game, strict=True)` keeps the old behaviour and
+  raises the new `AmbiguousMatchError`, a subclass of `ValueError` (#13).
+
 ### Changed
 
 - Moved the command line interface from `main.py` into the package

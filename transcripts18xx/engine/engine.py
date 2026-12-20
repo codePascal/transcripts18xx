@@ -16,6 +16,30 @@ from .states import player, company
 from ..games import Game18xx
 
 
+class AmbiguousMatchError(ValueError):
+    """AmbiguousMatchError
+
+    Raised if multiple engine steps match the same line.
+
+    Args:
+        line: The line that matched multiple steps.
+        matches: The processed matches of all steps that matched.
+
+    Attributes:
+        line: The line that matched multiple steps.
+        matches: The processed matches of all steps that matched.
+    """
+
+    def __init__(self, line: str, matches: list[dict]):
+        self.line = line
+        self.matches = matches
+        super().__init__(
+            'Multiple matches found for line `{}`:\n{}'.format(
+                line, '\n'.join(str(m) for m in matches)
+            )
+        )
+
+
 class EngineSteps:
     """EngineSteps
 
@@ -69,12 +93,7 @@ class LineParser:
         # Retrieves the match from the search result.
         matches = [ret for ret in result if ret is not None]
         if len(matches) > 1:
-            raise ValueError(
-                'Multiple matches found for line `{}`:\n{}'.format(
-                    line,
-                    '\n'.join(str(m) for m in matches)
-                )
-            )
+            raise AmbiguousMatchError(line, matches)
         if not matches:
             return None
         return matches[0]
@@ -90,7 +109,7 @@ class LineParser:
             was found.
 
         Raises:
-            ValueError: If multiple steps matched to the line.
+            AmbiguousMatchError: If multiple steps matched to the line.
         """
         result = self._search(line)
         match = self._select(result, line)

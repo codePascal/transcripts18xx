@@ -171,6 +171,7 @@ class TranscriptParser:
             self._metadata['final_state'] = self._anonymize(gsp.final_state())
             self._metadata['verification'] = self._run_minimal_verification()
             self._metadata['unprocessed_lines'] = gtp.unprocessed_lines()
+            self._metadata['ambiguous_lines'] = gtp.ambiguous_lines()
             self._metadata['parse_result'] = ProcessingResult.SUCCESS.name
             _write_dataframe(_dataframe_path(self._transcript), self._df)
         except Exception as e:  # pylint: disable=broad-exception-caught
