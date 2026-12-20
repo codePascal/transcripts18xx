@@ -8,6 +8,7 @@ Further, implements functions to access results based on the raw
 transcript name and run full verification on these.
 """
 import enum
+import re
 import json
 import ast
 import logging
@@ -20,6 +21,7 @@ import pandas as pd
 from . import games
 from .pipe import parsing, verification
 from .engine.steps.step import StepType
+from .engine.states.player import PlayerState
 
 logger = logging.getLogger(__name__)
 
@@ -40,8 +42,13 @@ class TranscriptParser:
     transcript and its metadata are saved in the raw transcript folder.
 
     Args:
-        transcript: The filepath to the transcript.
+        transcript: The filepath to the transcript. The filename must follow
+            `<game>_<id>[_<suffix>].txt` with a numeric id, e.g.
+            `1830_201210.txt`, as downloaded from 18xx.games.
         game: The underlying 18xx game, see `games.G18xx`.
+
+    Raises:
+        ValueError: If the filename does not follow the expected format.
     """
 
     def __init__(self, transcript: Path, game: games.Game18xx):
@@ -49,7 +56,7 @@ class TranscriptParser:
         self._game = game
 
         self._metadata = {}
-        game_type, game_id = transcript.stem.split('_')
+        game_type, game_id = _split_transcript_name(transcript.stem)
         self._metadata['game'] = game_type
         self._metadata['id'] = game_id
 
@@ -63,9 +70,16 @@ class TranscriptParser:
 
     def _anonymize(self, obj):
         # Anonymize a data container with the general mapping format.
-        for old, new in self._metadata['mapping'].items():
-            obj = _replace(obj, old, new)
-        return obj
+        return _replace(obj, self._metadata['mapping'])
+
+    def _anonymize_dataframe(self) -> None:
+        # Anonymize the player names in the values and state columns.
+        mapping = self._metadata['mapping']
+        suffixes = _player_state_suffixes(self._game)
+        self._df = _replace(self._df, mapping)
+        self._df = self._df.rename(
+            columns=lambda c: _rename_player_column(c, mapping, suffixes)
+        )
 
     def _evaluate_last_state(self) -> dict:
         # Evaluate the last state if finished and the results.
@@ -120,13 +134,18 @@ class TranscriptParser:
         Further, the game state results will be verified to the result of the
         transcript.
 
+        Errors during parsing are not raised. They are logged and recorded in
+        the metadata as `parse_result`, e.g. `ValueError: <message>`, and no
+        parsed transcript is written. On success, `parse_result` is `SUCCESS`.
+
         Returns:
             The metadata of the parse result.
 
         Raises:
-            FileNotFoundError: If transcript does not exist.
+            FileNotFoundError: If transcript does not exist or is not a file.
+                Raised before any output is written.
         """
-        if not self._transcript:
+        if not self._transcript.is_file():
             raise FileNotFoundError(
                 f'Transcript does not exist: {self._transcript}'
             )
@@ -147,15 +166,18 @@ class TranscriptParser:
             mapping = self._anonymize_players()
             self._metadata['num_players'] = len(mapping.keys())
             self._metadata['mapping'] = mapping
-            self._anonymize(self._df)
+            self._anonymize_dataframe()
             self._metadata.update(self._anonymize(self._evaluate_last_state()))
             self._metadata['final_state'] = self._anonymize(gsp.final_state())
             self._metadata['verification'] = self._run_minimal_verification()
             self._metadata['unprocessed_lines'] = gtp.unprocessed_lines()
             self._metadata['parse_result'] = ProcessingResult.SUCCESS.name
             _write_dataframe(_dataframe_path(self._transcript), self._df)
-        except Exception as e:
-            self._metadata['parse_result'] = e.args[0]
+        except Exception as e:  # pylint: disable=broad-exception-caught
+            # Any failure is recorded in the metadata instead of raised, so
+            # that batch processing of many transcripts is not interrupted.
+            logger.exception('Failed to parse transcript: %s', self._transcript)
+            self._metadata['parse_result'] = _error_message(e)
         finally:
             _write_json(_metadata_path(self._transcript), self._metadata)
 
@@ -254,13 +276,22 @@ def full_verification(transcript: Path) -> bool:
     transcript_metadata = _metadata(transcript)
     final_state = transcript_metadata['final_state']
     mapping = transcript_metadata['mapping']
-    for name, abbrev in mapping.items():
-        final_state = _replace(final_state, abbrev, name)
+    reverse_mapping = {abbrev: name for name, abbrev in mapping.items()}
+    final_state = _replace(final_state, reverse_mapping)
+    for name in mapping:
         final_state.get('players')[name].pop('is_bankrupt')
 
     checker = verification.StateVerification()
     ret = checker.run(final_state, _read_json(ground_truth), out=True)
     return ret
+
+
+def _error_message(error: Exception) -> str:
+    # Describes an exception by its type and message, e.g. `ValueError: msg`.
+    message = str(error)
+    if not message:
+        return type(error).__name__
+    return f'{type(error).__name__}: {message}'
 
 
 def _dataframe_path(transcript: Path) -> Path:
@@ -335,14 +366,29 @@ def _valid_record(data: dict) -> bool:
     return v_result and p_result
 
 
+_TRANSCRIPT_NAME = re.compile(r'^(?P<game>[^_]+)_(?P<id>\d+)(?:_.*)?$')
+
+
+def _split_transcript_name(name: str) -> tuple[str, str]:
+    # Splits a transcript filename stem `<game>_<id>[_<suffix>]` into game
+    # and id, e.g. `1830_201210` or `1830_201210_copy` -> (`1830`, `201210`).
+    match = _TRANSCRIPT_NAME.match(name)
+    if match is None:
+        raise ValueError(
+            f'Invalid transcript filename `{name}`: expected '
+            f'`<game>_<id>[_<suffix>]` with a numeric id, e.g. `1830_201210`'
+        )
+    return match.group('game'), match.group('id')
+
+
 def _transcript_id(name: str) -> int:
     # Extracts the transcript ID from a filename.
-    return int(name.split('_')[1])
+    return int(_split_transcript_name(name)[1])
 
 
 def _transcript_game(name: str) -> str:
     # Extracts the transcript game from a filename.
-    return name.split('_')[0]
+    return _split_transcript_name(name)[0]
 
 
 def _build_path(transcript: Path, suffix: str) -> Path:
@@ -377,19 +423,41 @@ def _write_dataframe(file: Path, df: pd.DataFrame) -> None:
     df.to_csv(file, index=False, sep=',')
 
 
-def _replace(obj, old, new):
-    # Replaces the old with the new value in object.
+def _replace(obj, mapping: dict):
+    # Replaces values and keys matching a key of the mapping exactly.
+    # All replacements happen in a single pass, so substrings of other names
+    # are left untouched and replacements are never chained.
     if isinstance(obj, dict):
         return {
-            k.replace(old, new): _replace(v, old, new) for k, v in
-            obj.items()
+            _replace(k, mapping): _replace(v, mapping) for k, v in obj.items()
         }
     if isinstance(obj, list):
-        return [_replace(item, old, new) for item in obj]
+        return [_replace(item, mapping) for item in obj]
     if isinstance(obj, str):
-        return obj.replace(old, new)
+        return mapping.get(obj, obj)
     if isinstance(obj, pd.DataFrame):
-        obj.replace(old, new, regex=False, inplace=True)  # full strings
-        obj.columns = obj.columns.str.replace(old, new, regex=False)
+        obj = obj.copy()
+        for col in obj.columns:
+            if obj[col].dtype == object:
+                obj[col] = obj[col].map(
+                    lambda v: mapping.get(v, v) if isinstance(v, str) else v
+                )
         return obj
     return obj
+
+
+def _player_state_suffixes(game: games.Game18xx) -> set[str]:
+    # The column suffixes of a flattened player state, e.g. `cash`.
+    shares = {c: 0 for c in game.companies}
+    state = PlayerState(str(), 0, shares)
+    return {key[1:] for key in state.flatten().index}
+
+
+def _rename_player_column(column: str, mapping: dict,
+                          suffixes: set[str]) -> str:
+    # Renames a player state column `<player>_<suffix>` with exact matching.
+    for old, new in mapping.items():
+        prefix = f'{old}_'
+        if column.startswith(prefix) and column[len(prefix):] in suffixes:
+            return f'{new}_{column[len(prefix):]}'
+    return column

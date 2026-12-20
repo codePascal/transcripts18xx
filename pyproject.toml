@@ -27,7 +27,7 @@ without_hashes = true
 without = ["dev"]
 
 [tool.poetry.scripts]
-trx = "main:main"
+trx = "transcripts18xx.cli:main"
 
 [build-system]
 requires = ["poetry-core"]

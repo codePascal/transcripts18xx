@@ -12,9 +12,30 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Moved the command line interface from `main.py` into the package
+  (`transcripts18xx.cli`). `main.py` remains as a thin wrapper.
+
 ### Removed
 
 ### Fixed
+
+- The `trx` console script failed with `ModuleNotFoundError` when the package
+  was installed, because `main.py` was not part of the package (#5).
+- Player anonymization replaced substrings, corrupting keys, values and
+  columns when a player name was part of another player name, a company name
+  or an anonymized name (e.g. `Al` and `Alice`, or a player named `B`).
+  Names are now only replaced on exact matches, in a single pass (#6).
+- `TranscriptParser.parse` now raises `FileNotFoundError` for a missing
+  transcript before writing any output. Previously the check never triggered,
+  a metadata file was written and `parse_result` was set to `2` (#7).
+- Parsing errors are now logged with their traceback and recorded in the
+  metadata as `<ErrorType>: <message>`. Previously only `e.args[0]` was
+  stored (e.g. an errno), and an exception without arguments crashed the
+  error handler with an `IndexError` (#8).
+- Transcript filenames with additional underscores, e.g.
+  `1830_201210_copy.txt`, are now accepted. Other invalid filenames raise a
+  `ValueError` that describes the expected format `<game>_<id>[_<suffix>]`
+  instead of an unpacking error (#9).
 
 ## [4.0.2] - 2025-11-10
 
