@@ -12,9 +12,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Moved the command line interface from `main.py` into the package
+  (`transcripts18xx.cli`). `main.py` remains as a thin wrapper.
+
 ### Removed
 
 ### Fixed
+
+- The `trx` console script failed with `ModuleNotFoundError` when the package
+  was installed, because `main.py` was not part of the package (#5).
 
 ## [4.0.2] - 2025-11-10
 
