@@ -129,6 +129,7 @@ class GameTranscriptProcessor:
         """
         data = []
         self._unprocessed_lines = []
+        self._skipped_lines = []
         self._ambiguous_lines = []
         for i, line in enumerate(self._read_transcript(transcript)):
             self._process_line(i, line, data)

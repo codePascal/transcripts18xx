@@ -85,6 +85,10 @@ class TestStates(unittest.TestCase):
         self.assertEqual('state1', self.states.get('state1').name)
         self.assertEqual('state3', self.states.get('state3').name)
 
+    def test_get_unknown(self):
+        with self.assertRaisesRegex(KeyError, 'Unknown state: state9'):
+            self.states.get('state9')
+
     def test_invoke(self):
         self.states.invoke(
             state.State.collects, dict(amount=10), name='state1'

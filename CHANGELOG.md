@@ -54,6 +54,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   order of `__subclasses__()`. It is now the common base class of these
   steps, resolved once per `StepMapper`, and inconsistent definitions raise a
   `TypeError` (#14).
+- `GameTranscriptProcessor` did not reset the skipped lines between parses,
+  and `States.get` raised `StopIteration` for an unknown name instead of a
+  `KeyError` (#15).
 
 ## [4.0.2] - 2025-11-10
 
