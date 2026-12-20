@@ -17,6 +17,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- CI runs on pushes and pull requests, tests Python 3.11 to 3.13 with the
+  locked pandas and pandas 3, reports coverage, runs pylint and checks that
+  the installed wheel's `trx` command parses a transcript (#11).
+
 - Moved the command line interface from `main.py` into the package
   (`transcripts18xx.cli`). `main.py` remains as a thin wrapper.
 - Supports pandas 3: the dependency constraint is widened to
