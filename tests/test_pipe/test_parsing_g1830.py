@@ -11,6 +11,16 @@ from transcripts18xx.engine.states.company import CompanyState
 from tests import context
 
 
+
+def _missing_as_none(state: dict) -> dict:
+    # Missing values are `None` in pandas 2 object columns but `NaN` in
+    # pandas 3 string columns. Compare them as the same missing value.
+    return {k: None if _is_missing(v) else v for k, v in state.items()}
+
+
+def _is_missing(value) -> bool:
+    return value is None or (isinstance(value, float) and pd.isna(value))
+
 class TestGameTranscriptProcessor1830(unittest.TestCase):
     df = None
 
@@ -337,7 +347,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(player.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_isr_1_riverfiend(self):
         player = PlayerState('riverfiend', int(), dict())
@@ -353,7 +363,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(player.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_isr_1_leesin(self):
         player = PlayerState('leesin', int(), dict())
@@ -369,7 +379,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(player.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_isr_1_mpakfm(self):
         player = PlayerState('mpakfm', int(), dict())
@@ -385,7 +395,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(player.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_isr_1_Boston_and_Maine_Railroad(self):
         company = CompanyState('B&M', dict())
@@ -400,7 +410,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_isr_1_Baltimore_and_Ohio(self):
         company = CompanyState('B&O', dict())
@@ -415,7 +425,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_isr_1_Chesapeake_and_Ohio_Railroad(self):
         company = CompanyState('C&O', dict())
@@ -430,7 +440,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_isr_1_Canadian_Pacific_Railroad(self):
         company = CompanyState('CPR', dict())
@@ -445,7 +455,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_isr_1_Erie_Railroad(self):
         company = CompanyState('ERIE', dict())
@@ -460,7 +470,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_isr_1_New_York_Central_Railroad(self):
         company = CompanyState('NYC', dict())
@@ -475,7 +485,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_isr_1_New_York_New_Haven_and_Hartford_Railroad(self):
         company = CompanyState('NYNH', dict())
@@ -490,7 +500,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_isr_1_Pennsylvania_Railroad(self):
         company = CompanyState('PRR', dict())
@@ -505,7 +515,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
         result = self.isr_1().loc[
             [col for col in self.isr_1().index if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_mpcoyne(self):
         player = PlayerState('mpcoyne', int(), dict())
@@ -522,7 +532,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(player.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_riverfiend(self):
         player = PlayerState('riverfiend', int(), dict())
@@ -539,7 +549,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(player.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_leesin(self):
         player = PlayerState('leesin', int(), dict())
@@ -556,7 +566,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(player.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_mpakfm(self):
         player = PlayerState('mpakfm', int(), dict())
@@ -573,7 +583,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(player.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_Boston_and_Maine_Railroad(self):
         company = CompanyState('B&M', dict())
@@ -589,7 +599,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_Baltimore_and_Ohio(self):
         company = CompanyState('B&O', dict())
@@ -605,7 +615,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_Chesapeake_and_Ohio_Railroad(self):
         company = CompanyState('C&O', dict())
@@ -621,7 +631,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_Canadian_Pacific_Railroad(self):
         company = CompanyState('CPR', dict())
@@ -637,7 +647,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_Erie_Railroad(self):
         company = CompanyState('ERIE', dict())
@@ -653,7 +663,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_New_York_Central_Railroad(self):
         company = CompanyState('NYC', dict())
@@ -669,7 +679,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_New_York_New_Haven_and_Hartford_Railroad(self):
         company = CompanyState('NYNH', dict())
@@ -685,7 +695,7 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))
 
     def test_game_over_Pennsylvania_Railroad(self):
         company = CompanyState('PRR', dict())
@@ -701,4 +711,4 @@ class TestGameStateProcessor1830(unittest.TestCase):
             [col for col in self.game_over().index
              if col.startswith(company.name)]
         ].to_dict()
-        self.assertEqual(expected, result)
+        self.assertEqual(_missing_as_none(expected), _missing_as_none(result))

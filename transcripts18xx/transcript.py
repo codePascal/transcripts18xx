@@ -438,7 +438,8 @@ def _replace(obj, mapping: dict):
     if isinstance(obj, pd.DataFrame):
         obj = obj.copy()
         for col in obj.columns:
-            if obj[col].dtype == object:
+            # Text columns are `object` in pandas 2 and `str` in pandas 3.
+            if not pd.api.types.is_numeric_dtype(obj[col]):
                 obj[col] = obj[col].map(
                     lambda v: mapping.get(v, v) if isinstance(v, str) else v
                 )
