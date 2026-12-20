@@ -247,9 +247,16 @@ class GameState:
             The game state with names of players and companies as keys and
             their representation as values.
         """
-        ret = pd.Series()
-        for p in self.players.states:
-            ret = pd.concat([ret, p.flatten()])
-        for c in self.companies.states:
-            ret = pd.concat([ret, c.flatten()])
+        return pd.Series(self.flat())
+
+    def flat(self) -> dict:
+        """Generates a flat dictionary of the expanded game state.
+
+        Returns:
+            The game state with names of players and companies as keys and
+            their representation as values.
+        """
+        ret = {}
+        for st in self.players.states + self.companies.states:
+            ret.update(st.flat())
         return ret

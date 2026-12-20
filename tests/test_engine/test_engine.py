@@ -276,3 +276,19 @@ class TestLineParserReusesSteps(unittest.TestCase):
         self.assertEqual(first, second)
         fresh = [engine.LineParser().run(lines[i][8:]) for i in (1, 500)]
         self.assertEqual([first[1], first[500]], fresh)
+
+
+class TestGameStateFlat(unittest.TestCase):
+
+    def test_flat_matches_view(self):
+        from transcripts18xx.games import Game1830
+        game_state = engine.GameState(['Al', 'Bob', 'Cy'], Game1830())
+        flat = game_state.flat()
+        self.assertEqual(flat, game_state.view().to_dict())
+        self.assertEqual(800, flat['Al_cash'])  # 3 players in 1830
+        self.assertEqual(10, flat['PRR_ipo'])
+        expected = {}
+        for st in game_state.players.states + game_state.companies.states:
+            expected.update(st.flatten().to_dict())
+        self.assertEqual(expected, flat)
+        self.assertEqual(list(expected), list(flat))

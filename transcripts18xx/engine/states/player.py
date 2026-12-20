@@ -54,14 +54,14 @@ class PlayerState(State):
                 self.priority_deal == other.priority_deal
         )
 
-    def flatten(self) -> pd.Series:
-        """Creates a series from the state representation.
+    def flat(self) -> dict:
+        """Creates a flat dictionary from the state representation.
 
         The shares dictionary is expanded to single indexes with the company
         name appended, e.g. `player1_shares_company1`.
 
         Returns:
-            A pandas Series with the members of the state and their values.
+            A dictionary with the members of the state and their values.
         """
         key = f'{self.name}_%s'
         data = {
@@ -72,7 +72,15 @@ class PlayerState(State):
         }
         for k, v in self.shares.items():
             data[key % 'shares_' + k] = v
-        return pd.Series(data)
+        return data
+
+    def flatten(self) -> pd.Series:
+        """Creates a series from the state representation, see `flat`.
+
+        Returns:
+            A pandas Series with the members of the state and their values.
+        """
+        return pd.Series(self.flat())
 
     def update(self, share_prices: dict) -> None:
         """Update the player value.
