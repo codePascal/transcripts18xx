@@ -279,7 +279,7 @@ class TestTranscriptContext(unittest.TestCase):
     def test_metadata(self):
         metadata = self.cnt.metadata()
         self.assertIsInstance(metadata, dict)
-        self.assertEqual(11, len(metadata.keys()))
+        self.assertEqual(12, len(metadata.keys()))
 
     def test_result(self):
         df = self.cnt.result()

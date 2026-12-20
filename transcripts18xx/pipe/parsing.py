@@ -27,13 +27,17 @@ class GameTranscriptProcessor:
 
     Class to process and parse game transcripts. The class invokes a line parser
     that checks the lines against all step engines and finds the hopefully
-    unique match. Lines that were not matched are printed to the console. The
-    parsed lines are combined in a pandas Dataframe.
+    unique match. Lines that were not matched are logged and collected. Lines
+    that matched multiple steps are logged and collected as well, unless
+    `strict` is set, in which case parsing is aborted. The parsed lines are
+    combined in a pandas Dataframe.
 
     Attributes:
         _engine: The line parser engine.
         _unprocessed_lines: The lines that could not be matched.
         _skipped_lines: The lines that were skipped by rules.
+        _ambiguous_lines: The lines that matched multiple steps.
+        _strict: Whether to abort on lines that matched multiple steps.
         _default_currency: The currency on which the parsing is set up with.
             If the currency differs, the currency sign will be replaced in the
             transcript lines.
@@ -41,12 +45,16 @@ class GameTranscriptProcessor:
 
     Args:
         game: The 18xx game variant to parse.
+        strict: If True, raise `engine.AmbiguousMatchError` if a line matches
+            multiple steps. Otherwise, the line is logged and collected.
     """
 
-    def __init__(self, game: Game18xx):
+    def __init__(self, game: Game18xx, strict: bool = False):
         self._engine = engine.LineParser()
         self._unprocessed_lines = []
         self._skipped_lines = []
+        self._ambiguous_lines = []
+        self._strict = strict
 
         self._default_currency = '$'
         self._game_currency = game.currency
@@ -54,7 +62,15 @@ class GameTranscriptProcessor:
     def _process_line(self, idx: int, line: str, data: list) -> None:
         # Process the line with the engine.
         line = self._preprocess_line(line)
-        parsed_data = self._engine.run(line)
+        try:
+            parsed_data = self._engine.run(line)
+        except engine.AmbiguousMatchError as e:
+            if self._strict:
+                raise
+            types = [m.get('type') for m in e.matches]
+            logger.warning('Ambiguous match %s: %s', types, line.strip())
+            self._ambiguous_lines.append(line.strip())
+            return
         if parsed_data:
             if self._process_match(idx, line, parsed_data):
                 data.append(parsed_data)
@@ -113,6 +129,8 @@ class GameTranscriptProcessor:
         """
         data = []
         self._unprocessed_lines = []
+        self._skipped_lines = []
+        self._ambiguous_lines = []
         for i, line in enumerate(self._read_transcript(transcript)):
             self._process_line(i, line, data)
         return pd.DataFrame(data)
@@ -124,6 +142,14 @@ class GameTranscriptProcessor:
             The lines that could not be matched as list.
         """
         return self._unprocessed_lines
+
+    def ambiguous_lines(self) -> list[str]:
+        """Makes the lines that matched multiple steps available.
+
+        Returns:
+            The lines that matched multiple steps and were not processed.
+        """
+        return self._ambiguous_lines
 
     def skipped_lines(self) -> list[str]:
         """Makes the skipped lines available.
@@ -176,10 +202,13 @@ class TranscriptPostProcessor:
 
     def _map_rounds(self):
         # Populates rounds with forward propagation.
-        if pd.isna(self._df.sequence[0]):
+        if self._df.empty:
+            return
+        if pd.isna(self._df.sequence.iloc[0]):
             # Retrieves the initial round identifier from the game.
             self._df.sequence = self._df.sequence.astype(object)
-            self._df.loc[0, 'sequence'] = self._game.initial_round
+            col = self._df.columns.get_loc('sequence')
+            self._df.iloc[0, col] = self._game.initial_round
         self._df.sequence = self._df.sequence.ffill()
 
     def _map_major_round(self):
@@ -190,7 +219,7 @@ class TranscriptPostProcessor:
 
     def _remove_transcript_lines(self):
         # Removes the lines from the transcript.
-        self._df.drop('line', axis=1, inplace=True)
+        self._df = self._df.drop(columns='line')
 
     def _map_entity(self):
         # Maps the entity to the player or the company column.
@@ -205,7 +234,7 @@ class TranscriptPostProcessor:
             return row
 
         self._df = self._df.apply(lambda x: _entity(x.copy()), axis=1)
-        self._df.drop('entity', axis=1, inplace=True)
+        self._df = self._df.drop(columns='entity')
 
     def _clean_locations(self):
         # Removes the location name from the location identifier.
@@ -222,22 +251,23 @@ class TranscriptPostProcessor:
         self._df.per_share = self._df.per_share.astype(float)
 
     def _set_contribute_target(self) -> None:
-        contributions = self._df[
-            self._df['type'] == engine.step.StepType.Contribute.name
-            ].index.tolist()
-        for cont in contributions:
-            # Next action after contribution is buy a train
-            next_action = self._df.iloc[cont + 1, :]
-            if not next_action['type'] == engine.step.StepType.BuyTrain.name:
+        # Maps the company receiving a contribution, which is the company
+        # buying a train in the next step. Uses positions, not index labels.
+        types = self._df['type']
+        col = self._df.columns.get_loc('company')
+        positions = np.flatnonzero(types == StepType.Contribute.name)
+        for pos in positions:
+            if pos + 1 >= len(self._df):
+                raise ValueError(
+                    'Can not set target for contribution: no step follows '
+                    f'the contribution:\n{self._df.iloc[pos].to_string()}'
+                )
+            if types.iloc[pos + 1] != StepType.BuyTrain.name:
                 raise ValueError(
                     f'Can not set target for contribution: '
-                    f'{next_action.to_string()}'
+                    f'{self._df.iloc[pos + 1].to_string()}'
                 )
-
-            # Map the company that receives the contribution
-            this_action = self._df.iloc[cont, :].copy()
-            this_action.company = next_action.company
-            self._df.iloc[cont, :] = this_action
+            self._df.iloc[pos, col] = self._df.iloc[pos + 1, col]
 
     def process(self) -> pd.DataFrame:
         """Processes and cleans the parsed transcript.

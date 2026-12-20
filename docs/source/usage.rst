@@ -154,7 +154,7 @@ Game metadata
 
 The game metadata complements the processed CSV file.
 It provides game information, the final game state, player results, a
-verification result and unprocessed lines during parsing.
+verification result and unprocessed or ambiguous lines during parsing.
 
 The transcript metadata will be saved in the transcript directory, in ``.json``
 format and ``_metadata`` appended to the transcript file name.
@@ -268,12 +268,19 @@ Unprocessed lines
 For debugging purposes, unprocessed lines, i.e. lines that were not matched to a
 step during parsing, will be written to the metadata as well.
 
+Ambiguous lines
+"""""""""""""""
+
+Lines that matched more than one step are logged as a warning, skipped and
+written to the ``ambiguous_lines`` field of the metadata. Parsing continues
+with the next line.
+
 Parse result
 """"""""""""
 
 The parse result depicts the success of the raw transcript parsing. If no errors
-occurred, it will be set to ``SUCCESS``. Otherwise, the received error will be
-written, i.e., ``No players found``.
+occurred, it will be set to ``SUCCESS``. Otherwise, the type and message of the
+received error will be written, e.g., ``AttributeError: No players found``.
 
 
 Example

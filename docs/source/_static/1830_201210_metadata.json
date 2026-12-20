@@ -235,5 +235,6 @@
     "diffs": {}
   },
   "unprocessed_lines": [],
+  "ambiguous_lines": [],
   "parse_result": "SUCCESS"
 }

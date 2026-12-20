@@ -1,29 +1,85 @@
-# This workflow will install Python dependencies, run tests with a single version of Python
+# Runs tests, linting and a package install check.
 # For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
 
 name: Test Python Package
 
-on: ["push"]
+on:
+  push:
+  pull_request:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-
+  test:
+    name: test (python ${{ matrix.python-version }}, pandas ${{ matrix.pandas }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+        # "locked" uses the versions pinned in requirements.txt.
+        pandas: ["locked", "3"]
 
     steps:
     - uses: actions/checkout@v4
-    - name: Set up Python 3.10
-      uses: actions/setup-python@v3
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
       with:
-        python-version: "3.11"
+        python-version: ${{ matrix.python-version }}
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install pytest
+        pip install pytest==8.4.2 coverage==7.10.6
+    - name: Install pandas 3
+      if: matrix.pandas == '3'
+      run: pip install "pandas>=3,<4"
+    - name: Show versions
+      run: python -c "import sys, pandas; print(sys.version); print('pandas', pandas.__version__)"
     - name: Test with pytest
+      run: coverage run -m pytest
+    - name: Coverage report
+      run: coverage report -m
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python 3.13
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+    - name: Install dependencies
       run: |
-        pytest
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pylint==3.3.8
+    - name: Lint with pylint
+      # Remaining messages are tracked in #18; raise to 10 once resolved.
+      run: pylint transcripts18xx main.py --fail-under=9.5
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python 3.13
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+    - name: Build wheel
+      run: |
+        python -m pip install --upgrade pip
+        pip wheel --no-deps . -w dist
+    - name: Install wheel in a clean virtual environment
+      run: |
+        python -m venv /tmp/venv
+        /tmp/venv/bin/pip install dist/*.whl
+    - name: Run the trx console script
+      run: |
+        /tmp/venv/bin/trx --help
+        mkdir /tmp/run
+        cp tests/resources/1830_201210.txt tests/resources/1830_201210_truth.json /tmp/run/
+        cd /tmp/run
+        /tmp/venv/bin/trx G1830 1830_201210.txt
+        /tmp/venv/bin/python -c "import json, sys; m = json.load(open('1830_201210_metadata.json')); sys.exit(m['parse_result'] != 'SUCCESS' or not m['verification']['success'])"

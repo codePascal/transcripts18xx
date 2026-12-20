@@ -197,3 +197,51 @@ class TestGameState(unittest.TestCase):
         self.assertEqual(0, view.c1_market)
         self.assertIsNone(view.c1_president)
         self.assertEqual(0, view.c1_share_price)
+
+
+class TestStepMapperDeterministic(unittest.TestCase):
+
+    # Plain classes: subclassing EngineStep would register them as engine
+    # steps for every other test, as these are found via __subclasses__().
+    class _Base:
+        def _update(self, row, players, companies, privates):
+            pass
+
+    class _Child(_Base):
+        pass
+
+    class _Other:
+        pass
+
+    class _Override(_Base):
+        def _update(self, row, players, companies, privates):
+            pass
+
+    def test_select_is_independent_of_order(self):
+        mapper = engine.StepMapper()
+        for step_type in engine.step.StepType:
+            result = mapper._search(step_type)
+            with self.subTest(step_type=step_type.name):
+                self.assertEqual(
+                    mapper._select(result), mapper._select(result[::-1])
+                )
+
+    def test_every_step_type_has_engine(self):
+        mapper = engine.StepMapper()
+        for step_type in engine.step.StepType:
+            with self.subTest(step_type=step_type.name):
+                self.assertTrue(
+                    issubclass(mapper.run(step_type), engine.step.EngineStep)
+                )
+
+    def test_select_base_class(self):
+        self.assertIs(self._Base,
+                      engine.StepMapper._select([self._Child, self._Base]))
+
+    def test_select_without_common_base_raises(self):
+        with self.assertRaisesRegex(TypeError, 'no unique common base'):
+            engine.StepMapper._select([self._Base, self._Other])
+
+    def test_select_override_raises(self):
+        with self.assertRaisesRegex(TypeError, 'overrides the state update'):
+            engine.StepMapper._select([self._Override, self._Base])

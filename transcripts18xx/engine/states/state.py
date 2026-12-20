@@ -142,8 +142,14 @@ class States:
 
         Returns:
             The state object.
+
+        Raises:
+            KeyError: If no state with this name exists.
         """
-        return next((st for st in self.states if st.name == name))
+        for st in self.states:
+            if st.name == name:
+                return st
+        raise KeyError(f'Unknown state: {name}')
 
     def invoke(self, func, args, name) -> None:
         """Invoke a function of a state.

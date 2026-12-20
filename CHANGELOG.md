@@ -10,7 +10,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `ambiguous_lines` field in the metadata. Lines that match multiple steps
+  are logged as a warning and collected there instead of aborting the parse.
+  `GameTranscriptProcessor(game, strict=True)` keeps the old behaviour and
+  raises the new `AmbiguousMatchError`, a subclass of `ValueError` (#13).
+
 ### Changed
+
+- CI runs on pushes and pull requests, tests Python 3.11 to 3.13 with the
+  locked pandas and pandas 3, reports coverage, runs pylint and checks that
+  the installed wheel's `trx` command parses a transcript (#11).
 
 - Moved the command line interface from `main.py` into the package
   (`transcripts18xx.cli`). `main.py` remains as a thin wrapper.
@@ -42,6 +51,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   instead of an unpacking error (#9).
 - Player names were not anonymized in text columns with pandas 3, because
   these use the `str` dtype instead of `object` (#10).
+- Post-processing used index labels as positions, so it relied on a default
+  index, and a contribution in the last step raised an `IndexError`. It now
+  uses positions and raises a descriptive `ValueError` (#12).
+- The engine for a step type shared by several engine steps depended on the
+  order of `__subclasses__()`. It is now the common base class of these
+  steps, resolved once per `StepMapper`, and inconsistent definitions raise a
+  `TypeError` (#14).
+- `GameTranscriptProcessor` did not reset the skipped lines between parses,
+  and `States.get` raised `StopIteration` for an unknown name instead of a
+  `KeyError` (#15).
 
 ## [4.0.2] - 2025-11-10
 
