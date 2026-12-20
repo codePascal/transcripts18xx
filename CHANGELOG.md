@@ -28,6 +28,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `TranscriptParser.parse` now raises `FileNotFoundError` for a missing
   transcript before writing any output. Previously the check never triggered,
   a metadata file was written and `parse_result` was set to `2` (#7).
+- Parsing errors are now logged with their traceback and recorded in the
+  metadata as `<ErrorType>: <message>`. Previously only `e.args[0]` was
+  stored (e.g. an errno), and an exception without arguments crashed the
+  error handler with an `IndexError` (#8).
 
 ## [4.0.2] - 2025-11-10
 

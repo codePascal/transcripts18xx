@@ -128,6 +128,10 @@ class TranscriptParser:
         Further, the game state results will be verified to the result of the
         transcript.
 
+        Errors during parsing are not raised. They are logged and recorded in
+        the metadata as `parse_result`, e.g. `ValueError: <message>`, and no
+        parsed transcript is written. On success, `parse_result` is `SUCCESS`.
+
         Returns:
             The metadata of the parse result.
 
@@ -163,8 +167,11 @@ class TranscriptParser:
             self._metadata['unprocessed_lines'] = gtp.unprocessed_lines()
             self._metadata['parse_result'] = ProcessingResult.SUCCESS.name
             _write_dataframe(_dataframe_path(self._transcript), self._df)
-        except Exception as e:
-            self._metadata['parse_result'] = e.args[0]
+        except Exception as e:  # pylint: disable=broad-exception-caught
+            # Any failure is recorded in the metadata instead of raised, so
+            # that batch processing of many transcripts is not interrupted.
+            logger.exception('Failed to parse transcript: %s', self._transcript)
+            self._metadata['parse_result'] = _error_message(e)
         finally:
             _write_json(_metadata_path(self._transcript), self._metadata)
 
@@ -271,6 +278,14 @@ def full_verification(transcript: Path) -> bool:
     checker = verification.StateVerification()
     ret = checker.run(final_state, _read_json(ground_truth), out=True)
     return ret
+
+
+def _error_message(error: Exception) -> str:
+    # Describes an exception by its type and message, e.g. `ValueError: msg`.
+    message = str(error)
+    if not message:
+        return type(error).__name__
+    return f'{type(error).__name__}: {message}'
 
 
 def _dataframe_path(transcript: Path) -> Path:

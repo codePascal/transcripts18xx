@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 import io
+import shutil
 import tempfile
 import unittest.mock
 import pandas as pd
@@ -157,6 +158,56 @@ class TestTranscriptParserMissingFile(unittest.TestCase):
         )
         with self.assertRaises(FileNotFoundError):
             tp.parse()
+
+
+class TestTranscriptParserErrorHandling(unittest.TestCase):
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.raw = self.dir.joinpath('1830_201210.txt')
+        shutil.copy(context.transcript_1830(), self.raw)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def parse_with_error(self, error: Exception) -> dict:
+        target = 'transcripts18xx.pipe.parsing.GameTranscriptProcessor.' \
+                 'parse_transcript'
+        tp = transcript.TranscriptParser(self.raw, transcript.games.Game1830())
+        with unittest.mock.patch(target, side_effect=error):
+            with self.assertLogs('transcripts18xx.transcript', 'ERROR') as log:
+                metadata = tp.parse()
+        self.assertIn('Traceback', '\n'.join(log.output))
+        return metadata
+
+    def test_error_with_message(self):
+        metadata = self.parse_with_error(ValueError('Multiple matches'))
+        self.assertEqual('ValueError: Multiple matches',
+                         metadata['parse_result'])
+
+    def test_error_without_arguments(self):
+        metadata = self.parse_with_error(ValueError())
+        self.assertEqual('ValueError', metadata['parse_result'])
+
+    def test_os_error_is_not_errno(self):
+        error = FileNotFoundError(2, 'No such file or directory')
+        metadata = self.parse_with_error(error)
+        self.assertEqual('FileNotFoundError: [Errno 2] No such file or '
+                         'directory', metadata['parse_result'])
+
+    def test_metadata_written_but_no_dataframe(self):
+        metadata = self.parse_with_error(KeyError('Pass'))
+        written = transcript._read_json(transcript._metadata_path(self.raw))
+        self.assertEqual(metadata, written)
+        self.assertEqual("KeyError: 'Pass'", written['parse_result'])
+        self.assertFalse(transcript._dataframe_path(self.raw).exists())
+
+    def test_context_of_failed_parse_is_invalid(self):
+        self.parse_with_error(ValueError('boom'))
+        cnt = transcript.TranscriptContext.from_raw(self.raw)
+        self.assertFalse(cnt.valid)
+        self.assertEqual('ValueError: boom', cnt.parse_result)
 
 
 class TestTranscriptContext(unittest.TestCase):
