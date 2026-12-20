@@ -8,6 +8,7 @@ Further, implements functions to access results based on the raw
 transcript name and run full verification on these.
 """
 import enum
+import re
 import json
 import ast
 import logging
@@ -41,8 +42,13 @@ class TranscriptParser:
     transcript and its metadata are saved in the raw transcript folder.
 
     Args:
-        transcript: The filepath to the transcript.
+        transcript: The filepath to the transcript. The filename must follow
+            `<game>_<id>[_<suffix>].txt` with a numeric id, e.g.
+            `1830_201210.txt`, as downloaded from 18xx.games.
         game: The underlying 18xx game, see `games.G18xx`.
+
+    Raises:
+        ValueError: If the filename does not follow the expected format.
     """
 
     def __init__(self, transcript: Path, game: games.Game18xx):
@@ -50,7 +56,7 @@ class TranscriptParser:
         self._game = game
 
         self._metadata = {}
-        game_type, game_id = transcript.stem.split('_')
+        game_type, game_id = _split_transcript_name(transcript.stem)
         self._metadata['game'] = game_type
         self._metadata['id'] = game_id
 
@@ -360,14 +366,29 @@ def _valid_record(data: dict) -> bool:
     return v_result and p_result
 
 
+_TRANSCRIPT_NAME = re.compile(r'^(?P<game>[^_]+)_(?P<id>\d+)(?:_.*)?$')
+
+
+def _split_transcript_name(name: str) -> tuple[str, str]:
+    # Splits a transcript filename stem `<game>_<id>[_<suffix>]` into game
+    # and id, e.g. `1830_201210` or `1830_201210_copy` -> (`1830`, `201210`).
+    match = _TRANSCRIPT_NAME.match(name)
+    if match is None:
+        raise ValueError(
+            f'Invalid transcript filename `{name}`: expected '
+            f'`<game>_<id>[_<suffix>]` with a numeric id, e.g. `1830_201210`'
+        )
+    return match.group('game'), match.group('id')
+
+
 def _transcript_id(name: str) -> int:
     # Extracts the transcript ID from a filename.
-    return int(name.split('_')[1])
+    return int(_split_transcript_name(name)[1])
 
 
 def _transcript_game(name: str) -> str:
     # Extracts the transcript game from a filename.
-    return name.split('_')[0]
+    return _split_transcript_name(name)[0]
 
 
 def _build_path(transcript: Path, suffix: str) -> Path:

@@ -32,6 +32,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   metadata as `<ErrorType>: <message>`. Previously only `e.args[0]` was
   stored (e.g. an errno), and an exception without arguments crashed the
   error handler with an `IndexError` (#8).
+- Transcript filenames with additional underscores, e.g.
+  `1830_201210_copy.txt`, are now accepted. Other invalid filenames raise a
+  `ValueError` that describes the expected format `<game>_<id>[_<suffix>]`
+  instead of an unpacking error (#9).
 
 ## [4.0.2] - 2025-11-10
 

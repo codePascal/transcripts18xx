@@ -210,6 +210,51 @@ class TestTranscriptParserErrorHandling(unittest.TestCase):
         self.assertEqual('ValueError: boom', cnt.parse_result)
 
 
+class TestTranscriptName(unittest.TestCase):
+
+    def test_split_valid_names(self):
+        cases = {
+            '1830_201210': ('1830', '201210'),
+            '1889_192767': ('1889', '192767'),
+            '1830_201210_copy': ('1830', '201210'),
+            '1830_201210_a_b': ('1830', '201210'),
+            '18Chesapeake_42': ('18Chesapeake', '42'),
+        }
+        for name, expected in cases.items():
+            with self.subTest(name=name):
+                self.assertEqual(
+                    expected, transcript._split_transcript_name(name)
+                )
+
+    def test_split_invalid_names(self):
+        for name in ['1830', '1830-201210', '1830_abc', '_201210', '1830_',
+                     '1830_abc_201210', '']:
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(ValueError, 'expected'):
+                    transcript._split_transcript_name(name)
+
+    def test_id_and_game(self):
+        self.assertEqual(201210, transcript._transcript_id('1830_201210_copy'))
+        self.assertEqual('1830', transcript._transcript_game('1830_201210_x'))
+
+    def test_parser_accepts_suffix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp).joinpath('1830_201210_copy.txt')
+            shutil.copy(context.transcript_1830(), raw)
+            tp = transcript.TranscriptParser(raw, transcript.games.Game1830())
+            metadata = tp.parse()
+            self.assertEqual('SUCCESS', metadata['parse_result'])
+            self.assertEqual('1830', metadata['game'])
+            self.assertEqual('201210', metadata['id'])
+            self.assertTrue(Path(tmp, '1830_201210_copy_final.csv').exists())
+
+    def test_parser_rejects_invalid_name(self):
+        with self.assertRaisesRegex(ValueError, 'filename `transcript`'):
+            transcript.TranscriptParser(
+                Path('transcript.txt'), transcript.games.Game1830()
+            )
+
+
 class TestTranscriptContext(unittest.TestCase):
 
     def setUp(self) -> None:
