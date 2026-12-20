@@ -176,10 +176,13 @@ class TranscriptPostProcessor:
 
     def _map_rounds(self):
         # Populates rounds with forward propagation.
-        if pd.isna(self._df.sequence[0]):
+        if self._df.empty:
+            return
+        if pd.isna(self._df.sequence.iloc[0]):
             # Retrieves the initial round identifier from the game.
             self._df.sequence = self._df.sequence.astype(object)
-            self._df.loc[0, 'sequence'] = self._game.initial_round
+            col = self._df.columns.get_loc('sequence')
+            self._df.iloc[0, col] = self._game.initial_round
         self._df.sequence = self._df.sequence.ffill()
 
     def _map_major_round(self):
@@ -222,22 +225,23 @@ class TranscriptPostProcessor:
         self._df.per_share = self._df.per_share.astype(float)
 
     def _set_contribute_target(self) -> None:
-        contributions = self._df[
-            self._df['type'] == engine.step.StepType.Contribute.name
-            ].index.tolist()
-        for cont in contributions:
-            # Next action after contribution is buy a train
-            next_action = self._df.iloc[cont + 1, :]
-            if not next_action['type'] == engine.step.StepType.BuyTrain.name:
+        # Maps the company receiving a contribution, which is the company
+        # buying a train in the next step. Uses positions, not index labels.
+        types = self._df['type']
+        col = self._df.columns.get_loc('company')
+        positions = np.flatnonzero(types == StepType.Contribute.name)
+        for pos in positions:
+            if pos + 1 >= len(self._df):
+                raise ValueError(
+                    'Can not set target for contribution: no step follows '
+                    f'the contribution:\n{self._df.iloc[pos].to_string()}'
+                )
+            if types.iloc[pos + 1] != StepType.BuyTrain.name:
                 raise ValueError(
                     f'Can not set target for contribution: '
-                    f'{next_action.to_string()}'
+                    f'{self._df.iloc[pos + 1].to_string()}'
                 )
-
-            # Map the company that receives the contribution
-            this_action = self._df.iloc[cont, :].copy()
-            this_action.company = next_action.company
-            self._df.iloc[cont, :] = this_action
+            self._df.iloc[pos, col] = self._df.iloc[pos + 1, col]
 
     def process(self) -> pd.DataFrame:
         """Processes and cleans the parsed transcript.

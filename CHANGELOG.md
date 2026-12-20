@@ -42,6 +42,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   instead of an unpacking error (#9).
 - Player names were not anonymized in text columns with pandas 3, because
   these use the `str` dtype instead of `object` (#10).
+- Post-processing used index labels as positions, so it relied on a default
+  index, and a contribution in the last step raised an `IndexError`. It now
+  uses positions and raises a descriptive `ValueError` (#12).
 
 ## [4.0.2] - 2025-11-10
 
