@@ -17,6 +17,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Faster line matching: the engine steps are instantiated once per
+  `LineParser` instead of once per line and step (#16).
+
 - CI runs on pushes and pull requests, tests Python 3.11 to 3.13 with the
   locked pandas and pandas 3, reports coverage, runs pylint and checks that
   the installed wheel's `trx` command parses a transcript (#11).

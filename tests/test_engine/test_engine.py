@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 import unittest
+import unittest.mock
 
 import pandas as pd
 
@@ -245,3 +246,33 @@ class TestStepMapperDeterministic(unittest.TestCase):
     def test_select_override_raises(self):
         with self.assertRaisesRegex(TypeError, 'overrides the state update'):
             engine.StepMapper._select([self._Override, self._Base])
+
+
+class TestLineParserReusesSteps(unittest.TestCase):
+
+    def test_steps_are_instances(self):
+        parser = engine.LineParser()
+        for st in parser._steps:
+            self.assertIsInstance(st, engine.step.EngineStep)
+
+    def test_no_instantiation_per_line(self):
+        parser = engine.LineParser()
+        with unittest.mock.patch.object(
+                engine.step.EngineStep, '__init__', autospec=True,
+                side_effect=AssertionError('step instantiated per line')
+        ):
+            parser.run('mpcoyne bids $165 for Camden & Amboy')
+            parser.run('mpcoyne passes')
+
+    def test_reused_steps_match_like_fresh_steps(self):
+        # Matching must not change a step: a reused parser gives the same
+        # result as a fresh parser for every line of a transcript.
+        from tests import context
+        lines = context.transcript_1830().read_text(
+            encoding='utf-8').splitlines()
+        reused = engine.LineParser()
+        first = [reused.run(line[8:]) for line in lines]
+        second = [reused.run(line[8:]) for line in lines]
+        self.assertEqual(first, second)
+        fresh = [engine.LineParser().run(lines[i][8:]) for i in (1, 500)]
+        self.assertEqual([first[1], first[500]], fresh)
