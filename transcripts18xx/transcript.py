@@ -20,6 +20,7 @@ import pandas as pd
 from . import games
 from .pipe import parsing, verification
 from .engine.steps.step import StepType
+from .engine.states.player import PlayerState
 
 logger = logging.getLogger(__name__)
 
@@ -63,9 +64,16 @@ class TranscriptParser:
 
     def _anonymize(self, obj):
         # Anonymize a data container with the general mapping format.
-        for old, new in self._metadata['mapping'].items():
-            obj = _replace(obj, old, new)
-        return obj
+        return _replace(obj, self._metadata['mapping'])
+
+    def _anonymize_dataframe(self) -> None:
+        # Anonymize the player names in the values and state columns.
+        mapping = self._metadata['mapping']
+        suffixes = _player_state_suffixes(self._game)
+        self._df = _replace(self._df, mapping)
+        self._df = self._df.rename(
+            columns=lambda c: _rename_player_column(c, mapping, suffixes)
+        )
 
     def _evaluate_last_state(self) -> dict:
         # Evaluate the last state if finished and the results.
@@ -147,7 +155,7 @@ class TranscriptParser:
             mapping = self._anonymize_players()
             self._metadata['num_players'] = len(mapping.keys())
             self._metadata['mapping'] = mapping
-            self._anonymize(self._df)
+            self._anonymize_dataframe()
             self._metadata.update(self._anonymize(self._evaluate_last_state()))
             self._metadata['final_state'] = self._anonymize(gsp.final_state())
             self._metadata['verification'] = self._run_minimal_verification()
@@ -254,8 +262,9 @@ def full_verification(transcript: Path) -> bool:
     transcript_metadata = _metadata(transcript)
     final_state = transcript_metadata['final_state']
     mapping = transcript_metadata['mapping']
-    for name, abbrev in mapping.items():
-        final_state = _replace(final_state, abbrev, name)
+    reverse_mapping = {abbrev: name for name, abbrev in mapping.items()}
+    final_state = _replace(final_state, reverse_mapping)
+    for name in mapping:
         final_state.get('players')[name].pop('is_bankrupt')
 
     checker = verification.StateVerification()
@@ -377,19 +386,41 @@ def _write_dataframe(file: Path, df: pd.DataFrame) -> None:
     df.to_csv(file, index=False, sep=',')
 
 
-def _replace(obj, old, new):
-    # Replaces the old with the new value in object.
+def _replace(obj, mapping: dict):
+    # Replaces values and keys matching a key of the mapping exactly.
+    # All replacements happen in a single pass, so substrings of other names
+    # are left untouched and replacements are never chained.
     if isinstance(obj, dict):
         return {
-            k.replace(old, new): _replace(v, old, new) for k, v in
-            obj.items()
+            _replace(k, mapping): _replace(v, mapping) for k, v in obj.items()
         }
     if isinstance(obj, list):
-        return [_replace(item, old, new) for item in obj]
+        return [_replace(item, mapping) for item in obj]
     if isinstance(obj, str):
-        return obj.replace(old, new)
+        return mapping.get(obj, obj)
     if isinstance(obj, pd.DataFrame):
-        obj.replace(old, new, regex=False, inplace=True)  # full strings
-        obj.columns = obj.columns.str.replace(old, new, regex=False)
+        obj = obj.copy()
+        for col in obj.columns:
+            if obj[col].dtype == object:
+                obj[col] = obj[col].map(
+                    lambda v: mapping.get(v, v) if isinstance(v, str) else v
+                )
         return obj
     return obj
+
+
+def _player_state_suffixes(game: games.Game18xx) -> set[str]:
+    # The column suffixes of a flattened player state, e.g. `cash`.
+    shares = {c: 0 for c in game.companies}
+    state = PlayerState(str(), 0, shares)
+    return {key[1:] for key in state.flatten().index}
+
+
+def _rename_player_column(column: str, mapping: dict,
+                          suffixes: set[str]) -> str:
+    # Renames a player state column `<player>_<suffix>` with exact matching.
+    for old, new in mapping.items():
+        prefix = f'{old}_'
+        if column.startswith(prefix) and column[len(prefix):] in suffixes:
+            return f'{new}_{column[len(prefix):]}'
+    return column

@@ -21,6 +21,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The `trx` console script failed with `ModuleNotFoundError` when the package
   was installed, because `main.py` was not part of the package (#5).
+- Player anonymization replaced substrings, corrupting keys, values and
+  columns when a player name was part of another player name, a company name
+  or an anonymized name (e.g. `Al` and `Alice`, or a player named `B`).
+  Names are now only replaced on exact matches, in a single pass (#6).
 
 ## [4.0.2] - 2025-11-10
 
