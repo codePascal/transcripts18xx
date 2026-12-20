@@ -59,18 +59,26 @@ class State:
         obj.__dict__.update(rep)
         return obj
 
-    def flatten(self) -> pd.Series:
-        """Creates a series from the state representation.
+    def flat(self) -> dict:
+        """Creates a flat dictionary from the state representation.
 
         Returns:
-            A pandas Series with the members of the state and their values.
+            A dictionary with the members of the state and their values.
         """
         key = f'{self.name}_%s'
         data = {
             key % 'cash': self.cash,
             key % 'privates': json.dumps(self.privates)
         }
-        return pd.Series(data)
+        return data
+
+    def flatten(self) -> pd.Series:
+        """Creates a series from the state representation, see `flat`.
+
+        Returns:
+            A pandas Series with the members of the state and their values.
+        """
+        return pd.Series(self.flat())
 
     def update(self, *args, **kwargs) -> None:
         """Update the current state.

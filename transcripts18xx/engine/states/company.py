@@ -55,14 +55,14 @@ class CompanyState(State):
                 self.share_price == other.share_price
         )
 
-    def flatten(self) -> pd.Series:
-        """Creates a series from the state representation.
+    def flat(self) -> dict:
+        """Creates a flat dictionary from the state representation.
 
         The trains dictionary is expanded to single indexes with the train type
         appended, e.g. `company1_trains_2`.
 
         Returns:
-            A pandas Series with the members of the state and their values.
+            A dictionary with the members of the state and their values.
         """
         key = f'{self.name}_%s'
         data = {
@@ -75,7 +75,15 @@ class CompanyState(State):
         }
         for k, v in self.trains.items():
             data[key % 'trains_' + k] = v
-        return pd.Series(data)
+        return data
+
+    def flatten(self) -> pd.Series:
+        """Creates a series from the state representation, see `flat`.
+
+        Returns:
+            A pandas Series with the members of the state and their values.
+        """
+        return pd.Series(self.flat())
 
     @staticmethod
     def _proc_train(train):

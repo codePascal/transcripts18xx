@@ -39,6 +39,11 @@ class TestCompanyState(unittest.TestCase):
         self.assertEqual('player1', st.president)
         self.assertEqual(75, st.share_price)
 
+    def test_flat(self):
+        flat = self.company.flat()
+        self.assertIsInstance(flat, dict)
+        self.assertEqual(self.company.flatten().to_dict(), flat)
+
     def test_flatten(self):
         flatten = self.company.flatten()
         self.assertIsInstance(flatten, pd.Series)

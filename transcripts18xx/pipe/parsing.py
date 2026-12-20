@@ -222,18 +222,13 @@ class TranscriptPostProcessor:
         self._df = self._df.drop(columns='line')
 
     def _map_entity(self):
-        # Maps the entity to the player or the company column.
-        def _entity(row: pd.Series):
-            if pd.isna(row.entity):
-                pass
-            elif row.entity in self._game.companies:
-                row.company = row.entity
-                return row
-            else:
-                row.player = row.entity
-            return row
-
-        self._df = self._df.apply(lambda x: _entity(x.copy()), axis=1)
+        # Maps the entity to the company column if it is a company of the
+        # game, otherwise to the player column.
+        entity = self._df.entity
+        is_company = entity.isin(self._game.companies)
+        is_player = entity.notna() & ~is_company
+        self._df['company'] = entity.where(is_company, self._df.company)
+        self._df['player'] = entity.where(is_player, self._df.player)
         self._df = self._df.drop(columns='entity')
 
     def _clean_locations(self):
@@ -348,12 +343,12 @@ class GameStateProcessor:
         self._game_state = engine.GameState(players, game)
         self._steps = engine.StepMapper()
 
-    def _update(self, row: pd.Series) -> pd.Series:
+    def _update(self, row: pd.Series) -> dict:
         # Update a row with its step engine and return the game state.
         step_type = self._steps.map_type(row.type)
         step_engine = self._steps.run(step_type)
         self._game_state.update(row, step_engine())
-        return self._game_state.view()
+        return self._game_state.flat()
 
     def generate(self) -> pd.DataFrame:
         """Generate and add the game state for each step.
@@ -361,7 +356,10 @@ class GameStateProcessor:
         Returns:
             Final transcript with game state added.
         """
-        state = self._df.apply(self._update, axis=1, result_type='expand')
+        # Collect the states as dicts and build the DataFrame once, which is
+        # much faster than building and concatenating a Series per row.
+        rows = [self._update(row) for _, row in self._df.iterrows()]
+        state = pd.DataFrame(rows, index=self._df.index)
         self._df = pd.concat([self._df, state], axis=1)
         return self._df
 

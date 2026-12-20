@@ -29,6 +29,11 @@ class TestState(unittest.TestCase):
         self.assertEqual(100, st.cash)
         self.assertEqual(dict(private1='20'), st.privates)
 
+    def test_flat(self):
+        flat = self.state.flat()
+        self.assertIsInstance(flat, dict)
+        self.assertEqual(self.state.flatten().to_dict(), flat)
+
     def test_flatten(self):
         self.state.cash = 100
         self.state.privates['private1'] = 50

@@ -71,3 +71,24 @@ class TestTranscriptPostProcessorIndex(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestMapEntity(unittest.TestCase):
+
+    def test_entity_mapped_to_company_or_player(self):
+        rows = [
+            {'type': 'Pass', 'parent': 'Action', 'id': 0, 'entity': 'PRR'},
+            {'type': 'Pass', 'parent': 'Action', 'id': 1, 'entity': 'Bob'},
+            {'type': 'Bid', 'parent': 'Action', 'id': 2, 'player': 'Al',
+             'amount': 10},
+            {'type': 'Pass', 'parent': 'Action', 'id': 3, 'entity': 'B&O',
+             'player': 'Al'},
+        ]
+        df = parsing.TranscriptPostProcessor(
+            _steps(rows), Game1830()
+        ).process()
+        self.assertNotIn('entity', df.columns)
+        self.assertEqual(['PRR', None, None, 'B&O'],
+                         [None if pd.isna(v) else v for v in df.company])
+        self.assertEqual([None, 'Bob', 'Al', 'Al'],
+                         [None if pd.isna(v) else v for v in df.player])

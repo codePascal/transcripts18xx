@@ -77,16 +77,19 @@ class LineParser:
 
     Class to retrieve and match a line to all engine steps.
 
+    The engine steps are instantiated once and reused for every line. Matching
+    a line does not change an engine step, so this is safe.
+
     Attributes:
-        _steps: Engine steps to match.
+        _steps: Instances of the engine steps to match.
     """
 
     def __init__(self):
-        self._steps = EngineSteps().patterns()
+        self._steps = [cls() for cls in EngineSteps().patterns()]
 
     def _search(self, line: str) -> list:
         # Invokes the pattern matching.
-        return [cls().match(line) for cls in self._steps]
+        return [st.match(line) for st in self._steps]
 
     @staticmethod
     def _select(result: list, line: str) -> dict | None:
@@ -244,9 +247,16 @@ class GameState:
             The game state with names of players and companies as keys and
             their representation as values.
         """
-        ret = pd.Series()
-        for p in self.players.states:
-            ret = pd.concat([ret, p.flatten()])
-        for c in self.companies.states:
-            ret = pd.concat([ret, c.flatten()])
+        return pd.Series(self.flat())
+
+    def flat(self) -> dict:
+        """Generates a flat dictionary of the expanded game state.
+
+        Returns:
+            The game state with names of players and companies as keys and
+            their representation as values.
+        """
+        ret = {}
+        for st in self.players.states + self.companies.states:
+            ret.update(st.flat())
         return ret

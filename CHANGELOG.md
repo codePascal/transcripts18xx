@@ -17,6 +17,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Faster line matching: the engine steps are instantiated once per
+  `LineParser` instead of once per line and step (#16).
+- Faster game state generation: the states are collected as dicts and the
+  DataFrame is built once, and the entity mapping is vectorized. Parsing the
+  reference transcripts is about 4x faster overall (#17).
+- New `flat()` methods on the states and `GameState` return the flattened
+  state as a dict. `flatten()` and `view()` still return a `pd.Series` (#17).
+
 - CI runs on pushes and pull requests, tests Python 3.11 to 3.13 with the
   locked pandas and pandas 3, reports coverage, runs pylint and checks that
   the installed wheel's `trx` command parses a transcript (#11).
