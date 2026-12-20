@@ -29,7 +29,9 @@ logger = logging.getLogger(__name__)
 class ProcessingResult(enum.Enum):
     """ProcessingResult
 
-    Enum describing parse results from the transcript.
+    Enum describing parse results from the transcript. Only success is a
+    member: a failed parse is recorded as `<ErrorType>: <message>` instead,
+    see `TranscriptParser.parse`.
     """
     SUCCESS = 0
 
@@ -83,21 +85,28 @@ class TranscriptParser:
 
     def _evaluate_last_state(self) -> dict:
         # Evaluate the last state if finished and the results.
+        # The game ending is the last ending step before the game is over.
+        # The winner is the player with the highest value; on a tie, the
+        # first of them in the game over line, which is logged.
         last_state = {'finished': str(), 'result': {}, 'winner': str()}
-        if StepType.GameOver.name not in self._df.type.tolist():
+        types = self._df.type.tolist()
+        if StepType.GameOver.name not in types:
             last_state['finished'] = 'NotFinished'
         else:
-            possible_endings = [
-                StepType.BankBroke,
-                StepType.PlayerGoesBankrupt,
-                StepType.GameEndedManually
-            ]
-            for possible_ending in possible_endings:
-                if possible_ending.name in self._df.type.tolist():
-                    last_state['finished'] = possible_ending.name
-            game_over_entry = self._df[self._df.type == StepType.GameOver.name]
-            result = ast.literal_eval(game_over_entry.iloc[0].result)
+            game_over = types.index(StepType.GameOver.name)
+            possible_endings = {
+                StepType.BankBroke.name,
+                StepType.PlayerGoesBankrupt.name,
+                StepType.GameEndedManually.name
+            }
+            endings = [t for t in types[:game_over] if t in possible_endings]
+            if endings:
+                last_state['finished'] = endings[-1]
+            result = ast.literal_eval(self._df.result.iloc[game_over])
             winner = max(result, key=result.get)
+            tied = [p for p, v in result.items() if v == result[winner]]
+            if len(tied) > 1:
+                logger.warning('Tie for the win between: %s', tied)
             last_state['result'] = result
             last_state['winner'] = winner
             self._df = self._df.drop(columns='result')
@@ -420,7 +429,7 @@ def _write_json(file: Path, content: dict) -> None:
 
 
 def _write_dataframe(file: Path, df: pd.DataFrame) -> None:
-    # Write dataframe to be opened by Excel (colon separator).
+    # Write dataframe as CSV with comma separator.
     df.to_csv(file, index=False, sep=',')
 
 

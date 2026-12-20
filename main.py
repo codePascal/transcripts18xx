@@ -7,7 +7,7 @@ exposed as the `trx` console script when the package is installed.
 
 Usage
 -----
-$ python main.py G1830 transcript.txt [--skip-verify] [--debug]
+$ python main.py G1830 transcript.txt [--skip-verify] [--log-file FILE] [--debug]
 """
 from transcripts18xx.cli import main
 

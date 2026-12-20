@@ -136,7 +136,10 @@ class Games(enum.IntEnum):
         try:
             return Games[game]
         except KeyError as e:
-            raise ValueError() from e
+            raise ValueError(
+                f'Unknown game `{game}`, choose from: '
+                f'{", ".join(g.name for g in Games)}'
+            ) from e
 
     def select(self) -> Game18xx:
         """Matches the game to its struct.
