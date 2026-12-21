@@ -19,13 +19,13 @@ Installation
 Python library can be installed with `poetry`. Run the following command:
 
 ```shell
-poetry add git+ssh://git@github.com:codePascal/transcripts18xx.git
+poetry add git+ssh://git@github.com/codePascal/transcripts18xx.git
 ```
 
 Or use https instead of ssh:
 
 ```shell
-poetry add git+https://git@github.com:codePascal/transcripts18xx.git
+poetry add git+https://github.com/codePascal/transcripts18xx.git
 ```
 
 See the [poetry documentation](https://python-poetry.org/docs/cli/#add) for more
@@ -52,8 +52,11 @@ The core of the library is the `TranscriptParser` class.
 It implements a transcript parser that takes the path to the transcript and the
 game type as argument and generates a parsed transcript in CSV format and
 complementing metadata in JSON format.
+Name the raw transcript `<game_type>_<game_id>.txt`, for example
+`1830_123456.txt`.
 
 ```pycon
+>>> from pathlib import Path
 >>> import transcripts18xx as trx
 >>> transcript_path = Path('1830_123456.txt')
 >>> game_type = trx.Games.G1830.select()
@@ -78,6 +81,7 @@ to the raw transcript, final data and metadata. Further, it can be used to load
 metadata or dataframe of the record.
 
 ```pycon
+>>> from pathlib import Path
 >>> import transcripts18xx as trx
 >>> transcript_path = Path('1830_123456.txt')
 >>> trx_ctx = trx.TranscriptContext.from_raw(transcript_path)
