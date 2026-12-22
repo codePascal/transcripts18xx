@@ -17,6 +17,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `trx` no longer writes `main.log` to the working directory. Use the new
+  `--log-file FILE` option to also write the log to a file (#20).
 - Faster line matching: the engine steps are instantiated once per
   `LineParser` instead of once per line and step (#16).
 - Faster game state generation: the states are collected as dicts and the
@@ -24,11 +26,21 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reference transcripts is about 4x faster overall (#17).
 - New `flat()` methods on the states and `GameState` return the flattened
   state as a dict. `flatten()` and `view()` still return a `pd.Series` (#17).
-
+- Code quality: `EngineStep.type` and `parent` default to `None` instead of
+  a `typing.Type` object, `States.as_dict` copies the state attributes
+  instead of round-tripping them through `repr()`, and the remaining pylint
+  messages are resolved or explicitly justified (#18).
+- README and installation docs: install URLs in the standard form
+  (`git+https://github.com/...`), which also works with pip, a pip install
+  command, the supported Python and pandas versions, the transcript filename
+  convention and the missing `Path` import in the examples (#19).
+- Small cleanups: the game ending is the last ending step before the game
+  over; a tie for the win is logged; timestamps are only stripped if they
+  match `[hh:mm]`; `Games.argparse` explains unknown games; stale TODO and
+  misleading comments removed (#20).
 - CI runs on pushes and pull requests, tests Python 3.11 to 3.13 with the
   locked pandas and pandas 3, reports coverage, runs pylint and checks that
   the installed wheel's `trx` command parses a transcript (#11).
-
 - Moved the command line interface from `main.py` into the package
   (`transcripts18xx.cli`). `main.py` remains as a thin wrapper.
 - Supports pandas 3: the dependency constraint is widened to

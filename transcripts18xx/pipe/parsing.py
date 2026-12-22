@@ -21,6 +21,9 @@ from ..engine.steps.step import StepType
 
 logger = logging.getLogger(__name__)
 
+# Timestamp at the start of a transcript line, e.g. `[23:29]`.
+_TIMESTAMP = re.compile(r'^\[\d{1,2}:\d{2}(?::\d{2})?\]')
+
 
 class GameTranscriptProcessor:
     """GameTranscriptProcessor
@@ -95,8 +98,7 @@ class GameTranscriptProcessor:
 
     def _preprocess_line(self, line: str) -> str:
         # Sometimes there is a timestamp [hh:mm], cut it.
-        if line.startswith('['):
-            line = line[8:]
+        line = _TIMESTAMP.sub('', line, count=1)
         line = line.lstrip()
 
         # Sometime two leading hyphen exist, cut it.
@@ -271,7 +273,6 @@ class TranscriptPostProcessor:
             The processed transcript data and the player mapping.
         """
         self._add_missing_columns()
-        # TODO: parse the GameOver step for players
         self._map_phase()
         self._map_rounds()
         self._map_major_round()

@@ -10,13 +10,14 @@ truth file.
 
 Usage
 -----
-$ trx G1830 transcript.txt [--skip-verify] [--debug]
+$ trx G1830 transcript.txt [--skip-verify] [--log-file FILE] [--debug]
 
 Args
 ----
 * game              The game identifier used to select game rules.
 * transcript        Path to the text file containing the transcript.
 * --skip-verify     Skips final game state verification.
+* --log-file        Also write the log to this file.
 * --debug           Enable debug output in logger.
 """
 import argparse
@@ -58,6 +59,12 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
         help='Skip the verification of the final state'
     )
     parser.add_argument(
+        '--log-file',
+        type=Path,
+        default=None,
+        help='Also write the log to this file (overwritten)'
+    )
+    parser.add_argument(
         '--debug',
         action='store_true',
         help='Enable debug output of logger'
@@ -76,13 +83,13 @@ def main(argv: list[str] | None = None) -> None:
     level = logging.INFO
     if args.debug:
         level = logging.DEBUG
+    handlers = [logging.StreamHandler()]
+    if args.log_file is not None:
+        handlers.append(logging.FileHandler(args.log_file, mode='w'))
     logging.basicConfig(
         level=level,
         format='%(asctime)s [%(threadName)s] %(levelname)s: %(message)s',
-        handlers=[
-            logging.FileHandler('main.log', mode='w'),
-            logging.StreamHandler()
-        ]
+        handlers=handlers
     )
 
     game = args.game.select()

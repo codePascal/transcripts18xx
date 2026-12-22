@@ -19,29 +19,48 @@ Installation
 Python library can be installed with `poetry`. Run the following command:
 
 ```shell
-poetry add git+ssh://git@github.com:codePascal/transcripts18xx.git
+poetry add git+https://github.com/codePascal/transcripts18xx.git
 ```
 
-Or use https instead of ssh:
+Or use ssh instead of https:
 
 ```shell
-poetry add git+https://git@github.com:codePascal/transcripts18xx.git
+poetry add git+ssh://git@github.com/codePascal/transcripts18xx.git
 ```
 
 See the [poetry documentation](https://python-poetry.org/docs/cli/#add) for more
 information.
 
+It can also be installed with `pip`:
+
+```shell
+pip install git+https://github.com/codePascal/transcripts18xx.git
+```
+
+Python 3.11 or newer is required. pandas 2.2.3 and newer, including pandas 3,
+is supported.
+
 Parsing a transcript
 --------------------
 
-After installation, single transcripts can be parsed by calling the poetry
-script `trx` from the command line.
+After installation, single transcripts can be parsed by calling the
+script `trx` from the command line, e.g.:
+
+```bash
+trx G1830 1830_123456.txt --skip-verify
+```
 
 Run the following command to see command line options:
 
 ```bash
 trx --help
 ```
+
+The transcript filename must follow `<game>_<id>.txt` with a numeric id, e.g.
+`1830_123456.txt`, as downloaded from 18xx.games. An additional suffix is
+allowed, e.g. `1830_123456_copy.txt`. Without `--skip-verify`, the final state
+is verified against a ground truth file `<game>_<id>_truth.json` in the same
+directory.
 
 Quick references
 ----------------
@@ -54,6 +73,7 @@ game type as argument and generates a parsed transcript in CSV format and
 complementing metadata in JSON format.
 
 ```pycon
+>>> from pathlib import Path
 >>> import transcripts18xx as trx
 >>> transcript_path = Path('1830_123456.txt')
 >>> game_type = trx.Games.G1830.select()
@@ -70,6 +90,10 @@ transcript_directory
 └── 1830_123456_metadata.json   --> The metadata of the game
 ```
 
+`parse()` returns the metadata as well. Errors during parsing are not raised
+but recorded in the metadata as `parse_result`, e.g.
+`AttributeError: No players found`; on success it is `SUCCESS`.
+
 ### Transcript context
 
 To handle multiple parsed transcripts, the `TranscriptContext` is implemented.
@@ -78,6 +102,7 @@ to the raw transcript, final data and metadata. Further, it can be used to load
 metadata or dataframe of the record.
 
 ```pycon
+>>> from pathlib import Path
 >>> import transcripts18xx as trx
 >>> transcript_path = Path('1830_123456.txt')
 >>> trx_ctx = trx.TranscriptContext.from_raw(transcript_path)

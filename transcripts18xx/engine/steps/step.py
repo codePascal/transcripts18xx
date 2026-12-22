@@ -9,14 +9,15 @@ import abc
 import enum
 import re
 
-from typing import Type
-
 import pandas as pd
 
 from ..states.player import Players
 from ..states.company import Companies
 
 
+# The member names are written to the parsed transcript (columns `type` and
+# `parent`), so they keep their CamelCase names instead of UPPER_CASE.
+# pylint: disable=invalid-name
 class StepType(enum.IntEnum):
     """StepType
 
@@ -77,6 +78,8 @@ class StepParent(enum.IntEnum):
     Event = 0
     Action = 1
 
+# pylint: enable=invalid-name
+
 
 class EngineStep(abc.ABC):
     """EngineStep
@@ -99,9 +102,9 @@ class EngineStep(abc.ABC):
     """
 
     def __init__(self):
-        self.pattern = None
-        self.type = Type[StepType]
-        self.parent = Type[StepParent]
+        self.pattern: re.Pattern | None = None
+        self.type: StepType | None = None
+        self.parent: StepParent | None = None
 
         self._dismiss = []
         self._required = []
