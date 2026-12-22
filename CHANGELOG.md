@@ -12,6 +12,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `CONTRIBUTING.md` and a pull request template. Changes should be discussed
   in an issue before opening a pull request.
+- `SECURITY.md` with the supported versions and how to report a vulnerability
+  privately (#34).
+- Dependabot version updates for the Python dependencies and GitHub Actions
+  (#32).
 - `ambiguous_lines` field in the metadata. Lines that match multiple steps
   are logged as a warning and collected there instead of aborting the parse.
   `GameTranscriptProcessor(game, strict=True)` keeps the old behaviour and
@@ -19,6 +23,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- CI: GitHub Actions are pinned to full commit SHAs (#35).
 - `trx` no longer writes `main.log` to the working directory. Use the new
   `--log-file FILE` option to also write the log to a file (#20).
 - Faster line matching: the engine steps are instantiated once per
