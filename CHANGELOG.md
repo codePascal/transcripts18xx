@@ -10,6 +10,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `CONTRIBUTING.md` and a pull request template. Changes should be discussed
+  in an issue before opening a pull request.
 - `SECURITY.md` with the supported versions and how to report a vulnerability
   privately (#34).
 - Dependabot version updates for the Python dependencies and GitHub Actions

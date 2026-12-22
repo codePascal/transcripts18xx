@@ -116,7 +116,9 @@ Here are some ways you can contribute to this project:
 * You can [open an issue](https://github.com/codePascal/transcripts18xx/issues)
   if you would like to request a feature or report a bug/error.
 * If you found a bug, please illustrate it with a minimal [reprex](https://tidyverse.org/help/#reprex)
-* If you want to contribute on a deeper level, it is a good idea to file an
-  issue first. I will be happy to discuss other ways of contribution!
+* If you would like to contribute code, **please comment on an issue or open a
+  new one before you start**, so we can coordinate and avoid duplicate work.
+  See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, the checks
+  and what a pull request needs to be merged.
 
 
