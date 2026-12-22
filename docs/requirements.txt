@@ -5,7 +5,7 @@ myst-parser==4.0.1
 sphinx-new-tab-link==0.8.0
 sphinx-multiversion==0.2.4
 numpy==2.3.3
-pandas==2.3.2
+pandas==3.1.2
 python-dateutil==2.9.0.post0
 pytz==2025.2
 six==1.17.0
