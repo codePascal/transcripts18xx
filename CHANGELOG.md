@@ -23,6 +23,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Updated all dependencies to their latest versions that support Python
+  3.11, including pandas 3.1, pytest 9, pylint 4, Sphinx 9 and myst-parser 5.
+  The locked pandas version is now 3; CI tests the locked versions and the
+  latest pandas 2. The parsed output is unchanged.
+- CI installs pytest, coverage and pylint in the versions locked in
+  `poetry.lock`, and checks that `poetry.lock` and `requirements.txt` are up
+  to date.
+- Dependabot groups all updates of an ecosystem into one monthly pull
+  request, and security updates into one more.
 - CI: GitHub Actions are pinned to full commit SHAs (#35).
 - `trx` no longer writes `main.log` to the working directory. Use the new
   `--log-file FILE` option to also write the log to a file (#20).
