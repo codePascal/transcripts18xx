@@ -10,6 +10,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `CONTRIBUTING.md` and a pull request template. Changes should be discussed
+  in an issue before opening a pull request.
 - `ambiguous_lines` field in the metadata. Lines that match multiple steps
   are logged as a warning and collected there instead of aborting the parse.
   `GameTranscriptProcessor(game, strict=True)` keeps the old behaviour and
