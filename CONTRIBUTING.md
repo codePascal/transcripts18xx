@@ -84,12 +84,35 @@ poetry run sphinx-build -W docs/source docs/build
 Note that running the tests rewrites the parsed results in `tests/resources`.
 Only commit changes there if your change is meant to alter the parser output.
 
+### Updating dependencies
+
+Dependencies are locked in `poetry.lock`. `requirements.txt` is exported from
+it and used by CI, and `docs/requirements.txt` pins the documentation build on
+Read the Docs. After changing `pyproject.toml` or updating the lock file,
+regenerate `requirements.txt` and update `docs/requirements.txt` to match:
+
+```shell
+poetry lock --no-update
+poetry export --without-hashes --without dev -f requirements.txt -o requirements.txt
+```
+
+With Poetry 2, use `poetry lock` instead of `poetry lock --no-update`, and
+install the `poetry-plugin-export` plugin for `poetry export`. The
+`poetry-auto-export` plugin configured in `pyproject.toml` does the export
+automatically and adds a header with the hash of `poetry.lock`. CI compares the dependencies in both files and fails if they
+differ. Dependabot pull requests that update only one of them need the same
+fix before merging.
+
+The development tools in CI (pytest, coverage, pylint) are installed in the
+versions locked in `poetry.lock`.
+
 ### Pull request requirements
 
 `main` is protected. A pull request can only be merged when:
 
 * all CI checks pass: tests on Python 3.11 to 3.13 with the locked pandas
-  version and with pandas 3, pylint with a score of 10, and a check that the
+  version and with pandas 2, pylint with a score of 10, a check that
+  `poetry.lock` and `requirements.txt` are up to date, and a check that the
   built package installs and runs `trx`,
 * the branch is up to date with `main`.
 
