@@ -5,6 +5,8 @@ name: Test Python Package
 
 on:
   push:
+    # Other branches are tested through their pull request, not twice.
+    branches: [main]
   pull_request:
 
 permissions:
