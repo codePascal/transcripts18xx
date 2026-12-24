@@ -23,6 +23,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- CI runs once per pull request instead of twice: pushes only trigger it on
+  `main`.
 - Updated all dependencies to their latest versions that support Python
   3.11, including pandas 3.1, pytest 9, pylint 4, Sphinx 9 and myst-parser 5.
   The locked pandas version is now 3; CI tests the locked versions and the
