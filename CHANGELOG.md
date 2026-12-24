@@ -10,6 +10,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+### Changed
+
+### Removed
+
+### Fixed
+
+## [4.1.0] - 2026-12-24
+
+### Added
+
 - `CONTRIBUTING.md` and a pull request template. Changes should be discussed
   in an issue before opening a pull request.
 - `SECURITY.md` with the supported versions and how to report a vulnerability
@@ -65,8 +75,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `pandas >=2.2.3,<4`. The parsed output is identical with pandas 2 and 3.
   Note that with pandas 3, missing values in text columns of the in-memory
   DataFrame are `NaN` instead of `None` (#10).
-
-### Removed
 
 ### Fixed
 
